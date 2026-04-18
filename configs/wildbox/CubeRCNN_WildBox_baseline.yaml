@@ -1,0 +1,7 @@
+_BASE_: "CubeRCNN_WildBox.yaml"
+# Baseline run: uniform per-image sampling. This is the natural-distribution
+# reference point for the rebalanced run. Report per-class AP3D and compare
+# the delta against CubeRCNN_WildBox_rebalanced.yaml.
+DATALOADER:
+  SAMPLER_TRAIN: "TrainingSampler"
+OUTPUT_DIR: "output/cubercnn_wildbox_baseline"

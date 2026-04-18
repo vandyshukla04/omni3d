@@ -1,0 +1,53 @@
+_BASE_: "../cubercnn_DLA34_FPN.yaml"
+MODEL:
+  # Fine-tune from the public Omni3D DLA34 checkpoint. Use WEIGHTS_PRETRAIN
+  # so optimizer/scheduler state is not inherited; the solver restarts at
+  # our configured LR schedule below.
+  WEIGHTS_PRETRAIN: "https://dl.fbaipublicfiles.com/cubercnn/omni3d/cubercnn_DLA34_FPN.pth"
+  WEIGHTS: ""
+  ROI_HEADS:
+    # Keep 50 to preserve the pretrained classifier head shape. Our 7
+    # savanna categories occupy the first 7 slots via the contiguous-id
+    # mapping in register_and_store_model_metadata. The remaining 43 slots
+    # remain unsupervised during fine-tuning, same strategy used in
+    # ovmono3d WildBox fine-tunes.
+    NUM_CLASSES: 50
+  ROI_CUBE_HEAD:
+    # Z is in synthetic/VGGT-relative units (per-segment rescaled so median
+    # |Z| == 1 in prepare_wildbox_dataset.py). Disable virtual-depth
+    # normalization so the Z loss operates in that synthetic space.
+    VIRTUAL_DEPTH: False
+    # Down-weight Z: magnitude is arbitrary, don't let it dominate
+    # dims/pose/xy gradients.
+    LOSS_W_Z: 0.5
+DATASETS:
+  TRAIN: ('WildBox_train',)
+  TEST: ('WildBox_val',)
+  # Seven savanna species from the WildBox aerial UAV dataset.
+  CATEGORY_NAMES: ('rhino', 'elephant', 'giraffe', 'zebra', 'lion', 'impala', 'gazelle')
+  IGNORE_NAMES: []
+  TRUNCATION_THRES: 0.99
+  VISIBILITY_THRES: 0.01
+  MIN_HEIGHT_THRES: 0.0
+  MAX_DEPTH: 1.0e8
+  MODAL_2D_BOXES: False
+  TRUNC_2D_BOXES: False
+SOLVER:
+  TYPE: "sgd"
+  IMS_PER_BATCH: 8
+  BASE_LR: 0.001
+  WARMUP_ITERS: 200
+  STEPS: (6000, 9000)
+  MAX_ITER: 10000
+  CHECKPOINT_PERIOD: 1000
+TEST:
+  EVAL_PERIOD: 1000
+INPUT:
+  # WildBox frames are 518x294 (VGGT-resized). Keep training resolutions
+  # in that ballpark and cap MAX_SIZE at 560 to avoid wasted padding.
+  MIN_SIZE_TRAIN: (280, 308, 336, 364, 392)
+  MIN_SIZE_TEST: 294
+  MAX_SIZE_TRAIN: 560
+  MAX_SIZE_TEST: 560
+VIS_PERIOD: 500
+OUTPUT_DIR: "output/cubercnn_wildbox"

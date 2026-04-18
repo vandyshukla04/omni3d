@@ -1,0 +1,14 @@
+_BASE_: "CubeRCNN_WildBox.yaml"
+# Rebalanced run: LVIS-style repeat-factor sampling. Images containing
+# rare categories (e.g. rhino, lion) are repeated more often per epoch,
+# weighted by the rarest category present in each image.
+#
+# REPEAT_THRESHOLD: frequency below which a category is oversampled.
+# Target the frequency of the 3rd-rarest class from the instance-count
+# table printed by prepare_wildbox_dataset.py so the two rarest classes
+# actually get meaningfully boosted. 0.25 is a reasonable starting point
+# for a 7-class drone-aerial dataset; tune after you see the real counts.
+DATALOADER:
+  SAMPLER_TRAIN: "RepeatFactorTrainingSampler"
+  REPEAT_THRESHOLD: 0.25
+OUTPUT_DIR: "output/cubercnn_wildbox_rebalanced"
